@@ -1,0 +1,58 @@
+
+name: Build APK test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check APK_URL secret
+        env:
+          APK_URL: ${{ secrets.APK_URL }}
+        run: |
+          if [ -z "$APK_URL" ]; then
+            echo "Set APK_URL in repository secrets"
+            exit 1
+          fi
+
+      - name: Download base APK
+        env:
+          APK_URL: ${{ secrets.APK_URL }}
+        run: |
+          mkdir -p input work output
+          curl --fail --location --retry 3 "$APK_URL" -o input/base.apk
+          test -s input/base.apk
+          file input/base.apk
+          ls -lh input/base.apk
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install apktool
+        run: |
+          curl -L https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          java -jar apktool.jar --version
+
+      - name: Decode APK
+        run: |
+          java -jar apktool.jar d input/base.apk -o work/decoded --no-src
+
+      - name: Rebuild APK
+        run: |
+          java -jar apktool.jar b work/decoded -o output/TikTok-rebuilt-unsigned.apk
+
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikTok-rebuilt-test
+          path: output/TikTok-rebuilt-unsigned.apk
+          compression-level: 0
