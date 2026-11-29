@@ -1,0 +1,6 @@
+input/*.apk
+work/
+output/
+*.jks
+apktool.jar
+apksigner.jar
